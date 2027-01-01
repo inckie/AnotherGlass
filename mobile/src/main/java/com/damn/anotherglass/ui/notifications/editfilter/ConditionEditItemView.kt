@@ -15,6 +15,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
@@ -77,7 +79,7 @@ fun ConditionEditItemView(
                             // IMPORTANT: Add this modifier to make the TextField act as the anchor
                             // and respond to clicks for the dropdown.
                             modifier = Modifier
-                                .menuAnchor() // This is the key change for M3 ExposedDropdownMenuBox
+                                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable) // This is the key change for M3 ExposedDropdownMenuBox
                                 .fillMaxWidth()
                             // For M2 ExposedDropdownMenuBox, direct click on TextField
                             // relies on the parent Box handling onExpandedChange.

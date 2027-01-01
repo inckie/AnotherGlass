@@ -21,8 +21,10 @@ apply plugin: 'kotlin-parcelize'
 apply from: file('../gradle/signing.gradle')
 
 android {
+    compileSdk = 37
+    compileSdkMinor = 1
+
     defaultConfig {
-        compileSdk = 37
         applicationId "com.damn.anotherglass.glass.ee"
         minSdkVersion 27
         //noinspection ExpiredTargetSdkVersion
@@ -41,17 +43,17 @@ android {
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig null != project.ext.signingConfig ? signingConfigs.config : signingConfigs.debug
+            signingConfig = null != project.ext.signingConfig ? signingConfigs.config : signingConfigs.debug
         }
         debug {
-            signingConfig null != project.ext.signingConfig ? signingConfigs.config : signingConfigs.debug
+            signingConfig = null != project.ext.signingConfig ? signingConfigs.config : signingConfigs.debug
         }
     }
 
     buildFeatures {
-        buildConfig true
-        dataBinding true
-        viewBinding true
+        buildConfig = true
+        dataBinding = true
+        viewBinding = true
     }
 
     compileOptions {
@@ -59,7 +61,7 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
-    namespace 'com.damn.anotherglass.glass.ee.host'
+    namespace = 'com.damn.anotherglass.glass.ee.host'
 }
 
 kotlin {
@@ -71,20 +73,20 @@ dependencies {
     implementation project(':glass-shared')
     implementation project(':glass-ee-gestures')
 
-    implementation 'io.coil-kt.coil3:coil:3.6.3'
-    implementation 'io.coil-kt.coil3:coil-network-okhttp:3.6.3'
+    implementation 'io.coil-kt.coil3:coil:3.7.0'
+    implementation 'io.coil-kt.coil3:coil-network-okhttp:3.7.0'
     implementation 'org.greenrobot:eventbus:3.3.1'
 
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0"
 
-    implementation 'androidx.core:core-ktx:1.19.1'
+    implementation 'androidx.core:core-ktx:1.20.0'
     implementation 'androidx.viewpager2:viewpager2:1.1.0'
     implementation 'androidx.recyclerview:recyclerview:1.4.0'
     implementation 'androidx.constraintlayout:constraintlayout:2.2.2'
     implementation 'com.google.android.material:material:1.14.0'
 
     // barcode scanning
-    def camerax_version = "1.6.2"
+    def camerax_version = "1.7.0"
     implementation "androidx.camera:camera-core:${camerax_version}"
     implementation "androidx.camera:camera-camera2:${camerax_version}"
     implementation "androidx.camera:camera-lifecycle:${camerax_version}"
@@ -93,5 +95,5 @@ dependencies {
     // https://issuetracker.google.com/issues/300760566?pli=1
     //implementation 'com.google.guava:guava:33.7.2-android'
 
-    implementation 'com.google.zxing:core:3.5.4'
+    implementation 'com.google.zxing:core:3.6.0'
 }
