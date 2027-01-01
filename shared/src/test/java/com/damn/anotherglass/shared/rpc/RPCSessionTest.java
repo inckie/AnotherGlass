@@ -1,6 +1,7 @@
 package com.damn.anotherglass.shared.rpc;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -197,5 +198,7 @@ public class RPCSessionTest {
         t2.join(2000);
         assertTrue("session1 should have stopped", !t1.isAlive());
         assertTrue("session2 should have unblocked on remote close", !t2.isAlive());
+        assertTrue("session2 should detect remote graceful disconnect", session2.isRemoteDisconnect());
+        assertFalse("session1 initiated close locally", session1.isRemoteDisconnect());
     }
 }

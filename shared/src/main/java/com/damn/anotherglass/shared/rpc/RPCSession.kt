@@ -34,8 +34,14 @@ class RPCSession @JvmOverloads constructor(
     @Volatile
     private var writerThread: Thread? = null
 
+    @Volatile
+    private var remoteDisconnect: Boolean = false
+
     val isOpen: Boolean
         get() = !closed.get()
+
+    val isRemoteDisconnect: Boolean
+        get() = remoteDisconnect
 
     fun send(message: RPCMessage): Boolean {
         if (closed.get()) return false
@@ -57,7 +63,11 @@ class RPCSession @JvmOverloads constructor(
             while (!closed.get()) {
                 val msg = serializer.readMessage()
                 lastReceivedMs = System.currentTimeMillis()
-                if (msg == null || msg.service == null) {
+                if (msg == null) {
+                    break
+                }
+                if (msg.service == null) {
+                    remoteDisconnect = true
                     break
                 }
                 when (msg.service) {

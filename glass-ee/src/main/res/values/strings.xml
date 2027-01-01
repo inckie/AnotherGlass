@@ -13,7 +13,9 @@
     <string name="msg_service_not_running">Connect to Phone</string>
     <string name="msg_service_not_running_hint">Tap for actions • Long tap to pick IP</string>
     <string name="msg_service_initializing">Connecting to Phone…</string>
+    <string name="msg_service_initializing_hint">Tap for actions • Long tap to cancel</string>
     <string name="msg_service_waiting">Waiting for Phone…</string>
+    <string name="msg_service_waiting_hint">Tap for actions • Long tap to cancel</string>
     <string name="msg_service_connected">Connected to Phone</string>
     <string name="msg_service_connected_hint">Tap for actions • Long tap to disconnect</string>
     <string name="msg_service_disconnected">Phone Disconnected</string>

@@ -85,6 +85,7 @@ class WiFiClient(private val hostIP: String? = null) : IRPCClient {
                     Log.i(TAG, "Connected to $ip on attempt $attempt")
                     attempt = 0 // Reset attempt counter on success
 
+                    var remoteDisconnect = false
                     socket.getInputStream().use { inputStream ->
                         socket.getOutputStream().use { outputStream ->
                             val session = RPCSession(
@@ -114,10 +115,15 @@ class WiFiClient(private val hostIP: String? = null) : IRPCClient {
                             }
                             handler.onConnectionStarted(socket.inetAddress.toString())
                             session.runBlocking()
+                            remoteDisconnect = session.isRemoteDisconnect
                         }
                     }
 
                     if (!active) {
+                        break
+                    }
+                    if (remoteDisconnect) {
+                        Log.i(TAG, "Host at $ip requested disconnect")
                         break
                     }
                     Log.w(TAG, "Connection lost to $ip")

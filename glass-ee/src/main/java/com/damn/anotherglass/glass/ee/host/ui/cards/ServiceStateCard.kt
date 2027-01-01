@@ -193,8 +193,8 @@ class ServiceStateCard : BaseFragment() {
 
         fun serviceHint(state: IService.ServiceState?, resources: Resources): String = when (state) {
             null -> resources.getString(R.string.msg_service_not_running_hint)
-            IService.ServiceState.INITIALIZING -> resources.getString(R.string.msg_service_initializing)
-            IService.ServiceState.WAITING -> resources.getString(R.string.msg_service_waiting)
+            IService.ServiceState.INITIALIZING -> resources.getString(R.string.msg_service_initializing_hint)
+            IService.ServiceState.WAITING -> resources.getString(R.string.msg_service_waiting_hint)
             IService.ServiceState.CONNECTED -> resources.getString(R.string.msg_service_connected_hint)
             IService.ServiceState.DISCONNECTED -> resources.getString(R.string.msg_service_disconnected_hint)
         }
