@@ -5,6 +5,8 @@
 
 Companion application to handle **Google Glass Explorer Edition** and **Google Glass Enterprise Edition** communication with a phone without the official "My Glass" application and related Google Services.
 
+Its purpose is to serve as the **missing bridge between Google Glass and a phone** — providing phone-dependent capabilities such as GPS location forwarding, notifications, media playback controls, and Wi-Fi setup. **Google Glass and standalone Glassware apps can be used independently without AnotherGlass** whenever phone-bridged features (GPS, notifications, media controls, etc.) are not needed.
+
 Currently, the application can:
  * pass GPS data from the phone to the Glass
  * forward ongoing and one-shot notifications to the Glass
