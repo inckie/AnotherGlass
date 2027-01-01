@@ -4,16 +4,12 @@ import android.content.Context
 import android.util.Log
 import com.damn.anotherglass.shared.Constants
 import com.damn.anotherglass.shared.rpc.IRPCClient
-import com.damn.anotherglass.shared.rpc.PingAPI
 import com.damn.anotherglass.shared.rpc.RPCHandler
 import com.damn.anotherglass.shared.rpc.RPCMessage
 import com.damn.anotherglass.shared.rpc.RPCMessageListener
-import com.damn.anotherglass.shared.rpc.SerializerProvider
+import com.damn.anotherglass.shared.rpc.RPCSession
 import java.net.InetSocketAddress
 import java.net.Socket
-import java.net.SocketTimeoutException
-import java.util.concurrent.BlockingQueue
-import java.util.concurrent.LinkedBlockingDeque
 
 class WiFiClient(private val hostIP: String? = null) : IRPCClient {
 
@@ -54,13 +50,15 @@ class WiFiClient(private val hostIP: String? = null) : IRPCClient {
     ) : Thread() {
 
         private val handler: RPCHandler = RPCHandler(listener)
-        private val queue: BlockingQueue<RPCMessage> = LinkedBlockingDeque()
 
         @Volatile
         private var active = true
 
         @Volatile
         private var currentSocket: Socket? = null
+
+        @Volatile
+        private var currentSession: RPCSession? = null
 
         override fun run() {
             var attempt = 0
@@ -86,9 +84,38 @@ class WiFiClient(private val hostIP: String? = null) : IRPCClient {
                     }
                     Log.i(TAG, "Connected to $ip on attempt $attempt")
                     attempt = 0 // Reset attempt counter on success
-                    handler.onConnectionStarted(socket.inetAddress.toString())
 
-                    runLoop(socket)
+                    socket.getInputStream().use { inputStream ->
+                        socket.getOutputStream().use { outputStream ->
+                            val session = RPCSession(
+                                inputStream = inputStream,
+                                outputStream = outputStream,
+                                onMessage = { handler.onDataReceived(it) },
+                                closeTransport = {
+                                    try {
+                                        socket.close()
+                                    } catch (_: Exception) {
+                                    }
+                                },
+                                pingIntervalMs = PING_INTERVAL_MS,
+                                pingTimeoutMs = PING_TIMEOUT_MS,
+                                shutdownOutput = {
+                                    try {
+                                        socket.shutdownOutput()
+                                    } catch (_: Exception) {
+                                    }
+                                },
+                                threadNamePrefix = "WiFiClient"
+                            )
+                            currentSession = session
+                            if (!active) {
+                                session.close(false)
+                                return@use
+                            }
+                            handler.onConnectionStarted(socket.inetAddress.toString())
+                            session.runBlocking()
+                        }
+                    }
 
                     if (!active) {
                         break
@@ -102,6 +129,7 @@ class WiFiClient(private val hostIP: String? = null) : IRPCClient {
                     Log.w(TAG, "Connection failed (attempt $attempt/$MAX_RECONNECT_ATTEMPTS): ${e.message}")
                     handler.onConnectionLost(e.message)
                 } finally {
+                    currentSession = null
                     currentSocket = null
                     try {
                         socket.close()
@@ -128,102 +156,22 @@ class WiFiClient(private val hostIP: String? = null) : IRPCClient {
             handler.onShutdown()
         }
 
-        private fun runLoop(socket: Socket) {
-            socket.getInputStream().use { inputStream ->
-                socket.getOutputStream().use { outputStream ->
-                    val serializer = SerializerProvider.getSerializer(inputStream, outputStream)
-                    var lastSentTime = System.currentTimeMillis()
-                    var lastReceivedTime = System.currentTimeMillis()
-
-                    while (active || queue.peek() != null) {
-                        val now = System.currentTimeMillis()
-
-                        // Send queued messages
-                        while (queue.peek() != null) {
-                            val message = queue.take()
-                            serializer.writeMessage(message)
-                            lastSentTime = System.currentTimeMillis()
-                            if (message.service == null) {
-                                try {
-                                    socket.shutdownOutput()
-                                } catch (_: Exception) {
-                                }
-                                try {
-                                    sleep(200)
-                                } catch (_: InterruptedException) {
-                                }
-                                return // disconnect requested
-                            }
-                        }
-
-                        // Send periodic ping if idle
-                        if (active && now - lastSentTime >= PING_INTERVAL_MS) {
-                            serializer.writeMessage(RPCMessage(PingAPI.ID, null))
-                            lastSentTime = System.currentTimeMillis()
-                        }
-
-                        // Read incoming messages
-                        while (active && (serializer.isReady || inputStream.available() > 0)) {
-                            val message = serializer.readMessage()
-                            lastReceivedTime = System.currentTimeMillis()
-                            if (message?.service == null) {
-                                return // peer disconnected
-                            }
-                            when (message.service) {
-                                PingAPI.ID -> {
-                                    // Peer sent ping, reply with pong immediately
-                                    serializer.writeMessage(RPCMessage(PingAPI.PONG_ID, null))
-                                    lastSentTime = System.currentTimeMillis()
-                                }
-                                PingAPI.PONG_ID -> {
-                                    // Received pong reply
-                                }
-                                else -> {
-                                    handler.onDataReceived(message)
-                                }
-                            }
-                        }
-
-                        // Check ping timeout
-                        if (active && System.currentTimeMillis() - lastReceivedTime > PING_TIMEOUT_MS) {
-                            throw SocketTimeoutException(
-                                "Ping timeout: no response from server for ${PING_TIMEOUT_MS}ms"
-                            )
-                        }
-
-                        try {
-                            sleep(100)
-                        } catch (_: InterruptedException) {
-                            if (!active && queue.peek() == null) {
-                                return
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
         fun send(message: RPCMessage) {
             if (!active) {
                 Log.w(TAG, "Cannot send, client is shutting down")
                 return
             }
-            queue.add(message)
+            val session = currentSession
+            if (session == null) {
+                Log.w(TAG, "Cannot send, not connected")
+                return
+            }
+            session.send(message)
         }
 
         fun shutdown() {
-            val wasActive = active
             active = false
-            val socket = currentSocket
-            if (wasActive && socket != null && socket.isConnected && !socket.isClosed) {
-                queue.add(RPCMessage(null, null))
-                if (isAlive && Thread.currentThread() !== this) {
-                    try {
-                        join(1000)
-                    } catch (_: InterruptedException) {
-                    }
-                }
-            }
+            currentSession?.close(true)
             try {
                 currentSocket?.close()
             } catch (_: Exception) {

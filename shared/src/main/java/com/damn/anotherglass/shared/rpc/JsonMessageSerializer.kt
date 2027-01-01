@@ -49,7 +49,7 @@ internal class JsonMessageSerializer(inputStream: InputStream, outputStream: Out
     override fun readMessage(): RPCMessage? {
         // do not read from the stream directly,
         // since it will look like multiple concatenated JSONs
-        val line = reader.readLine()
+        val line = reader.readLine() ?: return null
         try {
             return gson.fromJson(line, RPCMessage::class.java)
         } catch (e: JsonParseException) {

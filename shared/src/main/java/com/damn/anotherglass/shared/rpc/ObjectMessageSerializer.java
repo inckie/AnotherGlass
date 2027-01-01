@@ -12,8 +12,9 @@ class ObjectMessageSerializer implements IMessageSerializer {
     private final ObjectOutputStream oos;
 
     ObjectMessageSerializer(InputStream inputStream, OutputStream outputStream) throws IOException {
-        ois = new ObjectInputStream(inputStream);
         oos = new ObjectOutputStream(outputStream);
+        oos.flush();
+        ois = new ObjectInputStream(inputStream);
     }
 
     @Override

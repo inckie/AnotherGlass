@@ -12,11 +12,11 @@ import androidx.annotation.NonNull;
 
 import com.damn.anotherglass.shared.Constants;
 import com.damn.anotherglass.shared.rpc.IRPCClient;
-import com.damn.anotherglass.shared.rpc.IMessageSerializer;
 import com.damn.anotherglass.shared.rpc.RPCHandler;
 import com.damn.anotherglass.shared.rpc.RPCMessage;
 import com.damn.anotherglass.shared.rpc.RPCMessageListener;
-import com.damn.anotherglass.shared.rpc.SerializerProvider;
+import com.damn.anotherglass.shared.rpc.RPCSession;
+import com.damn.anotherglass.shared.utility.Closeables;
 import com.damn.anotherglass.shared.utility.DisconnectReceiver;
 import com.damn.anotherglass.shared.utility.Sleep;
 
@@ -24,25 +24,24 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Set;
-import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.LinkedBlockingDeque;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 public class BluetoothClient implements IRPCClient {
 
     private static final String TAG = "BluetoothClient";
+    private static final long PING_INTERVAL_MS = 15_000L;
+    private static final long PING_TIMEOUT_MS = 45_000L;
 
     private volatile Connection mConnection; // should be atomic
 
     private class Connection extends Thread {
 
         private final Context mContext;
-
-        private final BlockingQueue<RPCMessage> mQueue = new LinkedBlockingDeque<>();
-
         private final RPCHandler mHandler;
 
-        private volatile boolean mConnected = false; // are we are actually connected
+        private volatile boolean mActive = true;
+        private volatile boolean mConnected = false;
+        private volatile BluetoothSocket mSocket;
+        private volatile RPCSession mSession;
 
         public Connection(Context context, RPCMessageListener listener) {
             mContext = context;
@@ -53,10 +52,6 @@ public class BluetoothClient implements IRPCClient {
         @Override
         public void run() {
             try {
-//                if (ActivityCompat.checkSelfPermission(mContext, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-//                    Log.e(TAG, "Missing permission, aborting the connection");
-//                    return;
-//                }
                 BluetoothAdapter bt = BluetoothAdapter.getDefaultAdapter();
                 bt.cancelDiscovery();
                 Set<BluetoothDevice> pairedDevices = bt.getBondedDevices();
@@ -65,6 +60,9 @@ public class BluetoothClient implements IRPCClient {
                     return;
                 }
                 for (BluetoothDevice device : pairedDevices) {
+                    if (!mActive) {
+                        break;
+                    }
                     // connect to the first phone we find
                     if (BluetoothClass.Device.PHONE_SMART == device.getBluetoothClass().getDeviceClass()) {
                         runLoop(device);
@@ -72,30 +70,45 @@ public class BluetoothClient implements IRPCClient {
                     }
                 }
             } catch (IOException e) {
-                Log.w(TAG, "Connection lost: " + e.getMessage());
+                if (mActive) {
+                    Log.w(TAG, "Connection lost: " + e.getMessage());
+                }
             } catch (Exception e) {
-                Log.e(TAG, "Connection exception", e);
+                if (mActive) {
+                    Log.e(TAG, "Connection exception", e);
+                }
             } finally {
                 Log.i(TAG, "Client has stopped");
+                mActive = false;
                 mConnected = false;
+                mSession = null;
+                mSocket = null;
                 mConnection = null;
                 mHandler.onConnectionLost("Connection was shut down");
             }
         }
 
         public void send(@NonNull RPCMessage message) {
-            if(!mQueue.offer(message))
-                Log.e(TAG, "Failed to queue message");
+            RPCSession session = mSession;
+            if (session == null || !session.send(message)) {
+                Log.w(TAG, "Failed to queue message");
+            }
         }
 
         public void shutdown() {
             Log.i(TAG, "Connection shutdown requested");
-            // send empty message to notify host we are shutting down
-            mQueue.add(new RPCMessage(null, null));
+            mActive = false;
+            RPCSession session = mSession;
+            if (session != null) {
+                session.close(true);
+            }
+            BluetoothSocket socket = mSocket;
+            mSocket = null;
+            Closeables.close(socket);
             try {
-                join();
+                join(1000);
             } catch (InterruptedException e) {
-                e.printStackTrace();
+                Thread.currentThread().interrupt();
             }
             Log.i(TAG, "Connection was shut down");
         }
@@ -106,48 +119,51 @@ public class BluetoothClient implements IRPCClient {
             try {
                 try {
                     socket = device.createInsecureRfcommSocketToServiceRecord(Constants.uuid);
+                    mSocket = socket;
                     socket.connect();
                 } catch (Exception e) {
+                    if (!mActive) {
+                        return;
+                    }
                     Log.w(TAG, "Standard connection failed, trying fallback: " + e.getMessage());
-                    if (socket != null)
-                        socket.close();
+                    Closeables.close(socket);
                     Sleep.sleep(500);
+                    if (!mActive) {
+                        return;
+                    }
                     socket = (BluetoothSocket) device.getClass().getMethod("createRfcommSocket", int.class).invoke(device, 1);
+                    mSocket = socket;
                     socket.connect();
                 }
+                if (!mActive) {
+                    return;
+                }
                 Log.i(TAG, "Client has connected to " + device.getName());
-                AtomicBoolean active = new AtomicBoolean(true);
-                try (DisconnectReceiver ignored = new DisconnectReceiver(mContext, device, () -> active.getAndSet(false));
-                     OutputStream outputStream = socket.getOutputStream();
-                     InputStream inputStream = socket.getInputStream()) {
-                    IMessageSerializer serializer = SerializerProvider.getSerializer(inputStream, outputStream);
+                final BluetoothSocket connectedSocket = socket;
+                try (OutputStream outputStream = connectedSocket.getOutputStream();
+                     InputStream inputStream = connectedSocket.getInputStream()) {
+                    final RPCSession session = new RPCSession(
+                            inputStream,
+                            outputStream,
+                            mHandler::onDataReceived,
+                            () -> Closeables.close(connectedSocket),
+                            PING_INTERVAL_MS,
+                            PING_TIMEOUT_MS,
+                            null,
+                            "BtClient"
+                    );
+                    mSession = session;
                     mConnected = true;
-                    mHandler.onConnectionStarted(device.getName());
-                    while (active.get()) {
-                        while (null != mQueue.peek()) {
-                            RPCMessage message = mQueue.take();
-                            serializer.writeMessage(message);
-                            Log.v(TAG, "Message " + message.service + "/" + message.type + " was sent");
-                            if (null == message.service) {
-                                Log.d(TAG, "Shutdown requested");
-                                return;
-                            }
-                        }
-                        while (serializer.isReady() || inputStream.available() > 0) {
-                            RPCMessage objectReceived = serializer.readMessage();
-                            if (null == objectReceived || null == objectReceived.service) {
-                                Log.d(TAG, "Remote shutdown or connection lost");
-                                return;
-                            }
-                            mHandler.onDataReceived(objectReceived);
-                            Log.v(TAG, "Message " + objectReceived.service + "/" + objectReceived.type + " was received");
-                        }
-                        Sleep.sleep(100);
+                    try (DisconnectReceiver ignored = new DisconnectReceiver(mContext, device, () -> session.close(false))) {
+                        mHandler.onConnectionStarted(device.getName());
+                        session.runBlocking();
                     }
                 }
             } finally {
-                if (socket != null)
-                    socket.close();
+                mConnected = false;
+                mSession = null;
+                mSocket = null;
+                Closeables.close(socket);
             }
         }
 
