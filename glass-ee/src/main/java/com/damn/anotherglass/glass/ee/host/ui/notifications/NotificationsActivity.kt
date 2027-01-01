@@ -7,6 +7,7 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.RecyclerView
+import androidx.viewpager2.widget.ViewPager2
 import com.damn.anotherglass.glass.ee.host.databinding.LayoutNotificationsStackBinding
 import com.damn.anotherglass.glass.ee.host.databinding.ViewPager2LayoutBinding
 import com.damn.anotherglass.glass.ee.host.ui.BaseActivity
@@ -25,6 +26,7 @@ class NotificationsActivity : BaseActivity() {
     //  - voice commands
     //  - awake and present on new notifications (optional)
 
+    private lateinit var viewPager: ViewPager2
     private val adapter = NotificationsPagerAdapter()
     private var onTapListener: (() -> Boolean)? = null
 
@@ -34,6 +36,7 @@ class NotificationsActivity : BaseActivity() {
         val binding = ViewPager2LayoutBinding.inflate(layoutInflater).apply {
             setContentView(root)
             root.background = ColorDrawable(Color.BLACK)
+            this@NotificationsActivity.viewPager = viewPager
             viewPager.adapter = adapter
             TabLayoutMediator(pageIndicator, viewPager) { _, _ -> }.attach()
         }
@@ -57,6 +60,18 @@ class NotificationsActivity : BaseActivity() {
     }
 
     override fun onGesture(gesture: GlassGestureDetector.Gesture): Boolean = when (gesture) {
+        GlassGestureDetector.Gesture.SWIPE_FORWARD -> {
+            if (viewPager.currentItem < adapter.itemCount - 1) {
+                viewPager.setCurrentItem(viewPager.currentItem + 1, true)
+            }
+            true
+        }
+        GlassGestureDetector.Gesture.SWIPE_BACKWARD -> {
+            if (viewPager.currentItem > 0) {
+                viewPager.setCurrentItem(viewPager.currentItem - 1, true)
+            }
+            true
+        }
         GlassGestureDetector.Gesture.TAP -> onTapListener?.invoke() ?: false
         else -> super.onGesture(gesture)
     }

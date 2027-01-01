@@ -33,13 +33,14 @@ import androidx.core.view.size
  * between menu items.
  */
 class MenuActivity : BaseActivity(), GlassGestureDetector.OnGestureListener {
+    private lateinit var recyclerView: RecyclerView
     private var adapter: MenuAdapter? = null
     private val menuItems: MutableList<GlassMenuItem> = ArrayList()
     private var currentMenuItemIndex = 0
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.menu_layout)
-        val recyclerView = findViewById<RecyclerView>(R.id.menuRecyclerView)
+        recyclerView = findViewById(R.id.menuRecyclerView)
         adapter = MenuAdapter(menuItems)
         val layoutManager: RecyclerView.LayoutManager = LinearLayoutManager(
             this,
@@ -79,11 +80,27 @@ class MenuActivity : BaseActivity(), GlassGestureDetector.OnGestureListener {
 
     override fun onGesture(gesture: GlassGestureDetector.Gesture): Boolean {
         return when (gesture) {
+            GlassGestureDetector.Gesture.SWIPE_FORWARD -> {
+                if (currentMenuItemIndex < menuItems.size - 1) {
+                    currentMenuItemIndex++
+                    recyclerView.smoothScrollToPosition(currentMenuItemIndex)
+                }
+                true
+            }
+            GlassGestureDetector.Gesture.SWIPE_BACKWARD -> {
+                if (currentMenuItemIndex > 0) {
+                    currentMenuItemIndex--
+                    recyclerView.smoothScrollToPosition(currentMenuItemIndex)
+                }
+                true
+            }
             GlassGestureDetector.Gesture.TAP -> {
-                val intent = Intent()
-                    .putExtra(EXTRA_MENU_ITEM_ID_KEY, menuItems[currentMenuItemIndex].id)
-                setResult(RESULT_OK, intent)
-                finish()
+                menuItems.getOrNull(currentMenuItemIndex)?.let { item ->
+                    val intent = Intent()
+                        .putExtra(EXTRA_MENU_ITEM_ID_KEY, item.id)
+                    setResult(RESULT_OK, intent)
+                    finish()
+                }
                 true
             }
             else -> super.onGesture(gesture)

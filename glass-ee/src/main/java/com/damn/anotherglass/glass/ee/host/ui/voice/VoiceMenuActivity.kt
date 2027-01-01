@@ -17,6 +17,7 @@ import com.damn.anotherglass.glass.ee.host.R
 import com.damn.anotherglass.glass.ee.host.core.HostService
 import com.damn.anotherglass.glass.ee.host.ui.BaseActivity
 import com.damn.anotherglass.glass.ee.host.ui.launcher.AppLauncherActivity
+import com.damn.anotherglass.glass.ee.host.ui.settings.SettingsActivity
 import com.damn.anotherglass.glass.ee.host.utility.isRunning
 import com.example.glass.ui.GlassGestureDetector
 
@@ -67,6 +68,14 @@ class VoiceMenuActivity : BaseActivity() {
                     icon = R.drawable.ic_phone_android
                 )
             )
+            commands.add(
+                VoiceCommandItem(
+                    id = COMMAND_ID_CONNECTION_OPTIONS,
+                    label = getString(R.string.voice_connection_options),
+                    action = ACTION_CONNECTION_OPTIONS,
+                    icon = R.drawable.ic_qr_code_scanner
+                )
+            )
         } else {
             commands.add(
                 VoiceCommandItem(
@@ -84,6 +93,15 @@ class VoiceMenuActivity : BaseActivity() {
                 label = getString(R.string.voice_start_app),
                 action = ACTION_START_APP,
                 icon = R.drawable.ic_style
+            )
+        )
+
+        commands.add(
+            VoiceCommandItem(
+                id = COMMAND_ID_SETTINGS,
+                label = getString(R.string.voice_settings),
+                action = ACTION_SETTINGS,
+                icon = R.drawable.ic_settings
             )
         )
     }
@@ -104,9 +122,17 @@ class VoiceMenuActivity : BaseActivity() {
                     menu.add(0, index, index, "Disconnect from phone")
                     menu.add(0, index, index, "Disconnect")
                 }
+                ACTION_CONNECTION_OPTIONS -> {
+                    menu.add(0, index, index, "Connection options")
+                    menu.add(0, index, index, "Scan barcode")
+                }
                 ACTION_START_APP -> {
                     menu.add(0, index, index, "Start application")
                     menu.add(0, index, index, "Start app")
+                }
+                ACTION_SETTINGS -> {
+                    menu.add(0, index, index, "Open settings")
+                    menu.add(0, index, index, "Settings")
                 }
             }
         }
@@ -161,8 +187,13 @@ class VoiceMenuActivity : BaseActivity() {
                 startActivity(Intent(this, AppLauncherActivity::class.java))
                 finish()
             }
+            ACTION_SETTINGS -> {
+                startActivity(Intent(this, SettingsActivity::class.java))
+                finish()
+            }
             ACTION_START_SERVICE,
-            ACTION_STOP_SERVICE -> {
+            ACTION_STOP_SERVICE,
+            ACTION_CONNECTION_OPTIONS -> {
                 val data = Intent().putExtra(EXTRA_ACTION, command.action)
                 setResult(RESULT_OK, data)
                 finish()
@@ -221,9 +252,13 @@ class VoiceMenuActivity : BaseActivity() {
         const val ACTION_START_SERVICE = "action_start_service"
         const val ACTION_STOP_SERVICE = "action_stop_service"
         const val ACTION_START_APP = "action_start_app"
+        const val ACTION_CONNECTION_OPTIONS = "action_connection_options"
+        const val ACTION_SETTINGS = "action_settings"
 
         private const val COMMAND_ID_SERVICE = 1
         private const val COMMAND_ID_START_APP = 2
+        private const val COMMAND_ID_CONNECTION_OPTIONS = 3
+        private const val COMMAND_ID_SETTINGS = 4
 
         private const val FEATURE_VOICE_COMMANDS = 14
 

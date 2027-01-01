@@ -51,7 +51,6 @@ class ServiceStateCard : BaseFragment() {
             binding.hint.text = serviceHint(it, resources)
             updateStatusIcon(it)
         }
-        binding.okGlass.setOnClickListener { openVoiceMenu() }
         return binding.root
     }
 
@@ -76,13 +75,7 @@ class ServiceStateCard : BaseFragment() {
     }
 
     override fun onSingleTapUp() {
-        super.onSingleTapUp()
-        mainActivity().let {
-            val state = it.getServiceState().value
-            if (state == null || state == IService.ServiceState.DISCONNECTED) {
-                it.tryStartService()
-            }
-        }
+        openVoiceMenu()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -109,7 +102,7 @@ class ServiceStateCard : BaseFragment() {
                 when (action) {
                     VoiceMenuActivity.ACTION_START_SERVICE -> mainActivity().tryStartService()
                     VoiceMenuActivity.ACTION_STOP_SERVICE -> mainActivity().stopService()
-                    VoiceMenuActivity.ACTION_START_APP -> startActivity(Intent(requireContext(), AppLauncherActivity::class.java))
+                    VoiceMenuActivity.ACTION_CONNECTION_OPTIONS -> showIPPicker(mainActivity())
                 }
             }
         }

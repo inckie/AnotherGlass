@@ -11,17 +11,19 @@
 
     <!-- Service state card -->
     <string name="msg_service_not_running">Connect to Phone</string>
-    <string name="msg_service_not_running_hint">Tap to connect • Long tap for options</string>
+    <string name="msg_service_not_running_hint">Tap for actions • Long tap to pick IP</string>
     <string name="msg_service_initializing">Connecting to Phone…</string>
     <string name="msg_service_waiting">Waiting for Phone…</string>
     <string name="msg_service_connected">Connected to Phone</string>
-    <string name="msg_service_connected_hint">Connected • Long tap to disconnect</string>
+    <string name="msg_service_connected_hint">Tap for actions • Long tap to disconnect</string>
     <string name="msg_service_disconnected">Phone Disconnected</string>
-    <string name="msg_service_disconnected_hint">Tap to reconnect • Long tap for options</string>
+    <string name="msg_service_disconnected_hint">Tap for actions • Long tap to pick IP</string>
     <string name="ok_glass">OK Glass</string>
     <string name="voice_start_service">Connect to Phone</string>
     <string name="voice_stop_service">Disconnect from Phone</string>
+    <string name="voice_connection_options">Connection options</string>
     <string name="voice_start_app">Start application</string>
+    <string name="voice_settings">Settings</string>
     <string name="lbl_app_icon">Application icon</string>
     <string name="hint_two_finger_tap_launcher">✌ Two-finger tap to browse apps</string>
 
@@ -37,10 +39,6 @@
     <string name="msg_gps_provider_not_available">GPS provider not available. Tap to open developer settings and select GPS mock application provider.</string>
     <string name="msg_gps_mock_not_running">Mock GPS not running. Tap to start.</string>
     <string name="msg_waiting_for_gps_signal">Waiting for GPS signal…</string>
-
-    <!-- Tilt to Wake Service -->
-    <string name="lbl_wake_service_tap_to_stop">Tap and hold to stop Tilt to Wake Service</string>
-    <string name="wake_service_tap_to_start">Tap and hold to start Tilt to Wake Service</string>
 
     <!-- Settings Card & Activity -->
     <string name="title_settings">Settings</string>

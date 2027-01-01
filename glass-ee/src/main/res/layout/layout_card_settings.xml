@@ -15,7 +15,7 @@
         android:layout_marginEnd="@dimen/glass_card_margin"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        app:layout_constraintBottom_toTopOf="@id/ok_glass"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
@@ -58,17 +58,5 @@
                 tools:text="Tilt to Wake: Enabled (25°)" />
         </LinearLayout>
     </LinearLayout>
-
-    <!-- Bottom-Left: "OK Glass" prompt -->
-    <TextView
-        android:id="@+id/ok_glass"
-        style="@style/GlassHint"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/glass_card_margin"
-        android:layout_marginBottom="24dp"
-        android:text="@string/ok_glass"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

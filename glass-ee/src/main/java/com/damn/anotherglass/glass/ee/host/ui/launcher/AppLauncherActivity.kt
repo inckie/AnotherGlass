@@ -70,6 +70,20 @@ class AppLauncherActivity : BaseActivity() {
     }
 
     override fun onGesture(gesture: GlassGestureDetector.Gesture): Boolean = when (gesture) {
+        GlassGestureDetector.Gesture.SWIPE_FORWARD -> {
+            if (currentIndex < apps.size - 1) {
+                currentIndex++
+                recyclerView.smoothScrollToPosition(currentIndex)
+            }
+            true
+        }
+        GlassGestureDetector.Gesture.SWIPE_BACKWARD -> {
+            if (currentIndex > 0) {
+                currentIndex--
+                recyclerView.smoothScrollToPosition(currentIndex)
+            }
+            true
+        }
         GlassGestureDetector.Gesture.TAP -> {
             launchCurrent()
             true
@@ -87,7 +101,9 @@ class AppLauncherActivity : BaseActivity() {
         return super.onContextItemSelected(item)
     }
 
-    private fun launchCurrent() = launchApp(apps[currentIndex])
+    private fun launchCurrent() {
+        apps.getOrNull(currentIndex)?.let { launchApp(it) }
+    }
 
     private fun launchApp(app: AppEntry) {
         startActivity(app.launchIntent.apply {

@@ -28,6 +28,7 @@ class DynamicMenuActivity : BaseActivity(), GlassGestureDetector.OnGestureListen
         val tag: String? = null
     ) : Parcelable
 
+    private lateinit var recyclerView: RecyclerView
     private val menuItems: MutableList<GlassMenuItem> = ArrayList()
     private var currentMenuItemIndex = 0
 
@@ -47,7 +48,7 @@ class DynamicMenuActivity : BaseActivity(), GlassGestureDetector.OnGestureListen
             }
         }
 
-        findViewById<RecyclerView>(R.id.menuRecyclerView).apply {
+        recyclerView = findViewById<RecyclerView>(R.id.menuRecyclerView).apply {
             val layoutManager: RecyclerView.LayoutManager = LinearLayoutManager(
                 this@DynamicMenuActivity,
                 LinearLayoutManager.HORIZONTAL, false
@@ -67,12 +68,28 @@ class DynamicMenuActivity : BaseActivity(), GlassGestureDetector.OnGestureListen
     }
 
     override fun onGesture(gesture: GlassGestureDetector.Gesture): Boolean = when (gesture) {
+        GlassGestureDetector.Gesture.SWIPE_FORWARD -> {
+            if (currentMenuItemIndex < menuItems.size - 1) {
+                currentMenuItemIndex++
+                recyclerView.smoothScrollToPosition(currentMenuItemIndex)
+            }
+            true
+        }
+        GlassGestureDetector.Gesture.SWIPE_BACKWARD -> {
+            if (currentMenuItemIndex > 0) {
+                currentMenuItemIndex--
+                recyclerView.smoothScrollToPosition(currentMenuItemIndex)
+            }
+            true
+        }
         GlassGestureDetector.Gesture.TAP -> {
-            val intent = Intent()
-                .putExtra(EXTRA_MENU_ITEM_ID_KEY, menuItems[currentMenuItemIndex].id)
-                .putExtra(EXTRA_SELECTED_ITEM_TAG,  menuItems[currentMenuItemIndex].tag)
-            setResult(RESULT_OK, intent)
-            finish()
+            menuItems.getOrNull(currentMenuItemIndex)?.let { item ->
+                val intent = Intent()
+                    .putExtra(EXTRA_MENU_ITEM_ID_KEY, item.id)
+                    .putExtra(EXTRA_SELECTED_ITEM_TAG, item.tag)
+                setResult(RESULT_OK, intent)
+                finish()
+            }
             true
         }
 
