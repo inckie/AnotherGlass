@@ -19,8 +19,12 @@ class MediaController {
 
     fun getState(): StateFlow<MediaStateData?> = _state
 
-    fun onMediaStateUpdate(state: MediaStateData) {
-        _state.value = state
+    fun onMediaStateUpdate(state: MediaStateData?) {
+        _state.value = if (state == null || state.playbackState == MediaStateData.PlaybackStateValue.None) {
+            null
+        } else {
+            state
+        }
     }
 
     fun onServiceConnected() {

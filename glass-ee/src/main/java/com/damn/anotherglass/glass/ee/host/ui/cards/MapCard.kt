@@ -1,15 +1,17 @@
 package com.damn.anotherglass.glass.ee.host.ui.cards
 
 import android.annotation.SuppressLint
+import android.app.AppOpsManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Build
 import android.os.Bundle
+import android.os.Process
 import android.provider.Settings
 import android.util.Log
 import android.view.LayoutInflater
@@ -189,15 +191,25 @@ class MapCard : BaseFragment() {
 
         private fun hasMockPermission(context: Context): Boolean {
             return try {
-                val packageInfo = context.packageManager.getPackageInfo(
-                    context.packageName,
-                    PackageManager.GET_PERMISSIONS
-                )
-                packageInfo.requestedPermissions?.any { it == "android.permission.ACCESS_MOCK_LOCATION" }
-                    ?: false
+                val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager
+                    ?: return false
+                val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    appOps.unsafeCheckOpNoThrow(
+                        AppOpsManager.OPSTR_MOCK_LOCATION,
+                        Process.myUid(),
+                        context.packageName
+                    )
+                } else {
+                    @Suppress("DEPRECATION")
+                    appOps.checkOpNoThrow(
+                        AppOpsManager.OPSTR_MOCK_LOCATION,
+                        Process.myUid(),
+                        context.packageName
+                    )
+                }
+                mode == AppOpsManager.MODE_ALLOWED
             } catch (e: Exception) {
-                Log.e(TAG, "checkForAllowMockLocationsApps failed: " + e.message)
-                // todo:try to install and remove mock provider to check if permission is granted
+                Log.e(TAG, "hasMockPermission check failed: ${e.message}")
                 false
             }
         }

@@ -78,7 +78,7 @@ public class MockGPS {
             location1.setLongitude(location.longitude);
             location1.setAccuracy(location.accuracy);
             location1.setAltitude(location.altitude);
-            location1.setElapsedRealtimeNanos(SystemClock.elapsedRealtime() * 1000);
+            location1.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
             location1.setSpeed(location.speed);
             location1.setBearing(location.bearing);
             location1.setTime(System.currentTimeMillis());
