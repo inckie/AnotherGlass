@@ -47,6 +47,7 @@ class HostService : LifecycleService(), IService {
     private val batteryStatus: BatteryStatus by lazy { BatteryStatus(this) }
 
     private var client: IRPCClient? = null
+    private var currentIp: String? = null
 
     inner class LocalBinder : Binder() {
         fun getService(): IService = this@HostService
@@ -62,9 +63,15 @@ class HostService : LifecycleService(), IService {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
-        // do not allow restart for now
-        if(null == client) {
-            client = WiFiClient(intent?.getStringExtra(EXTRA_IP))
+        val requestedIp = intent?.getStringExtra(EXTRA_IP)
+        if (null == client) {
+            currentIp = requestedIp
+            client = WiFiClient(requestedIp)
+            start()
+        } else if (requestedIp != null && requestedIp != currentIp) {
+            client?.stop()
+            currentIp = requestedIp
+            client = WiFiClient(requestedIp)
             start()
         }
         return START_STICKY

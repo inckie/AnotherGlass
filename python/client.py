@@ -687,24 +687,31 @@ def main_ui():
 
 
 def main_console():
+    import sys
+    try:
+        sys.stdout.reconfigure(encoding='utf-8', line_buffering=True)
+    except Exception:
+        pass
+
     core = Core()
     ip_address = get_local_ip()
     if not ip_address:
         print("Could not determine local IP address. Please connect to a network.")
         return
 
-    # Generate and display QR code
-    qr = qrcode.QRCode(
-        version=1,
-        error_correction=qrcode.constants.ERROR_CORRECT_L,
-        box_size=10,
-        border=4,
-    )
-    qr.add_data(ip_address)
-    qr.make(fit=True)
-    print("Scan the QR code with the glass-ee client to connect.")
-    qr.print_tty()
-    print(f"IP Address: {ip_address}")
+    # Generate and display QR code only in interactive terminals unless suppressed
+    if sys.stdout.isatty() and "--no-qr" not in sys.argv:
+        qr = qrcode.QRCode(
+            version=1,
+            error_correction=qrcode.constants.ERROR_CORRECT_L,
+            box_size=10,
+            border=4,
+        )
+        qr.add_data(ip_address)
+        qr.make(fit=True)
+        print("Scan the QR code with the glass-ee client to connect.")
+        qr.print_tty()
+    print(f"IP Address: {ip_address}", flush=True)
 
     def console_handler(msg: RPCMessage):
         service = msg.get('service')
@@ -739,10 +746,10 @@ def main_console():
     def server_worker():
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            s.bind((ip_address, 9090))
+            s.bind(('0.0.0.0', 9090))
             s.listen()
             s.settimeout(1.0)
-            print("Server listening on port 9090...")
+            print(f"Server listening on 0.0.0.0:9090 (local IP: {ip_address})...", flush=True)
             while not stop_event.is_set():
                 try:
                     conn, addr = s.accept()

@@ -146,7 +146,20 @@ class MainActivity : BaseActivity() {
         if(Settings(this).tiltToWake)
             TiltToWakeService.startService(this)
 
-        tryStartService()
+        val launchIp = if (BuildConfig.DEBUG) {
+            intent?.getStringExtra(EXTRA_IP)?.takeIf { it.isNotBlank() }
+        } else null
+        tryStartService(launchIp)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (BuildConfig.DEBUG) {
+            intent.getStringExtra(EXTRA_IP)?.takeIf { it.isNotBlank() }?.let { ip ->
+                tryStartService(ip)
+            }
+        }
     }
 
     override fun onResume() {
@@ -307,6 +320,7 @@ class MainActivity : BaseActivity() {
 
     companion object {
         private const val TAG = "MainActivity"
+        const val EXTRA_IP = "ip"
         private const val FEATURE_VOICE_COMMANDS = 14
         private const val ACTION_RELOAD_VOICE_COMMANDS = "reload-voice-commands"
         private const val REQUEST_PERMISSION_CODE = 200
